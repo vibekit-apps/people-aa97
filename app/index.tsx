@@ -15,6 +15,7 @@ import Reels from '../components/Reels';
 import Explore from '../components/Explore';
 import Opportunities from '../components/Opportunities';
 import OwnerDashboard from '../components/OwnerDashboard';
+import News from '../components/News';
 
 type Item = { id: string; text: string; createdAt: string; photo?: string; author?: { id: string; displayName: string } };
 const MAX_PHOTO_BASE64 = 2 * 1024 * 1024 - 100;
@@ -28,13 +29,14 @@ async function shrinkPhoto(asset: ImagePicker.ImagePickerAsset): Promise<string>
   }
   throw new Error('This photo is too large to share. Please choose another photo.');
 }
-type Tab = 'Home' | 'Explore' | 'Reels' | 'Shop' | 'Messages' | 'Profile';
+type Tab = 'Home' | 'Explore' | 'Reels' | 'Shop' | 'Messages' | 'News' | 'Profile';
 const tabs: { name: Tab; icon: keyof typeof Ionicons.glyphMap }[] = [
   { name: 'Home', icon: 'home-outline' },
   { name: 'Explore', icon: 'search-outline' },
   { name: 'Reels', icon: 'play-circle-outline' },
   { name: 'Shop', icon: 'basket-outline' },
   { name: 'Messages', icon: 'chatbubble-outline' },
+  { name: 'News', icon: 'newspaper-outline' },
   { name: 'Profile', icon: 'person-outline' },
 ];
 
@@ -147,6 +149,7 @@ export default function Home() {
           {tab === 'Shop' && <Opportunities user={user} onSignIn={() => go('Profile')} />}
           {tab === 'Messages' && <Messages user={user} onSignIn={() => go('Profile')} />}
           {tab === 'Profile' && <>{authLoading ? <ActivityIndicator color="#ef4444" /> : authError ? <Pressable accessibilityRole="button" onPress={loadAuth}><Text style={s.error}>{authError} Tap to retry.</Text></Pressable> : <><AuthScreen user={user} onUserChange={setUser} />{user && <Pressable accessibilityRole="button" style={s.primary} onPress={() => setNearbyOpen(true)}><Text style={s.primaryText}>Edit profile & nearby settings</Text><Ionicons name="arrow-forward" size={20} color="#fff" /></Pressable>}<OwnerDashboard user={user} onSignIn={() => go('Profile')} /></>}</>}
+          {tab === 'News' && <News user={user} onSignIn={() => go('Profile')} />}
           {tab === 'Community' && <Community user={user} onSignIn={() => go('Profile')} />}
         </>}
         {!!error && <Pressable accessibilityRole="button" onPress={load}><Text style={s.error}>{error} Tap to retry.</Text></Pressable>}
