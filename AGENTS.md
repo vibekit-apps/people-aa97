@@ -1,7 +1,7 @@
 # Agent guide
 
 App: **people-aa97** at https://people-aa97.vibekit.page
-Repo: template/expo
+Repo: vibekit-apps/people-aa97
 
 ## NEVER (breaks the product)
 - **NEVER point the user at localhost / `npm start` / `expo start`**: they have no terminal. Their link, whenever they ask for one, is https://vibekit.bot/expo-go/people-aa97: it opens the app in the free **Expo Go** app and helps install it. The live URL above is only the web version. After a deploy they close and reopen it in Expo Go. Never Add to Home Screen.
