@@ -142,7 +142,7 @@ export default function Home() {
             <View style={s.sectionHead}><View><Text style={s.eyebrow}>WTM FLOW</Text><Text style={s.sectionTitle}>Community updates</Text></View><View style={s.live}><View style={s.liveDot} /><Text style={s.liveText}>PUBLIC</Text></View></View>
             {items === null && !error ? <ActivityIndicator color="#ef4444" /> : items?.length ? items.map(item => <View style={s.post} key={item.id}><View style={s.postHeader}><View style={s.avatar}><Ionicons name="person" size={18} color="#fff" /></View><View><Text style={s.postName}>{item.author?.displayName || 'WTM community'}</Text><Text style={s.postDate}>{new Date(item.createdAt).toLocaleDateString()} · WTM Flow</Text></View></View><Text style={s.postText}>{item.text}</Text>{!!item.photo && <Image source={{ uri: item.photo }} style={s.feedPhoto} accessibilityLabel="Photo shared in WTM Flow" />}<FeedActions itemId={item.id} user={user} onSignIn={() => go('Profile')} /></View>) : <View style={s.empty}><Ionicons name="sparkles-outline" size={26} color="#ef4444" /><Text style={s.emptyTitle}>The stage is yours</Text><Text style={s.emptyCopy}>Be the first to share an update with the WTM community.</Text></View>}
           </>}
-          {tab === 'Explore' && <Explore user={user} onSignIn={() => go('Profile')} />}
+          {tab === 'Explore' && <Explore user={user} onSignIn={() => go('Profile')} onCircleSelect={(id) => { setTab('Community'); }} onMessageMember={(id) => { setTab('Messages'); }} />}
           {tab === 'Reels' && <Reels user={user} onSignIn={() => go('Profile')} />}
           {tab === 'Shop' && <Opportunities user={user} onSignIn={() => go('Profile')} />}
           {tab === 'Messages' && <Messages user={user} onSignIn={() => go('Profile')} />}

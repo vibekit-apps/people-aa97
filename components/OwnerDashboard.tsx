@@ -4,11 +4,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { api } from '../lib/api';
 
 type Stat = { label: string; value: string; detail?: string };
-type Props = { user: { id: string } | null; onSignIn: () => void };
+type Props = { user: { id: string } | null; onSignIn: () => void; onCircleSelect: (circleId: string) => void };
 
 /** Owner-only dashboard: app analytics and account management.
  *  Access is gated server-side; this screen shows what the owner can see. */
-export default function OwnerDashboard({ user, onSignIn }: Props) {
+export default function OwnerDashboard({ user, onSignIn, onCircleSelect }: Props) {
   const [stats, setStats] = useState<Stat[]>([]);
   const [circles, setCircles] = useState<{ id: string; name: string; memberCount: number }[]>([]);
   const [posts, setPosts] = useState<{ id: string; text: string; author: string; circle: string }[]>([]);
@@ -33,6 +33,8 @@ export default function OwnerDashboard({ user, onSignIn }: Props) {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  const openCircle = (id: string) => onCircleSelect(id);
+
   return <View>
     <Text style={s.eyebrow}>WTM OWNER</Text>
     <Text style={s.title}>Owner dashboard<span>.</span></Text>
@@ -49,7 +51,7 @@ export default function OwnerDashboard({ user, onSignIn }: Props) {
           {stats.map(stat => <View key={stat.label} style={s.statCard}><Text style={s.statValue}>{stat.value}</Text><Text style={s.statLabel}>{stat.label}</Text>{stat.detail && <Text style={s.statDetail}>{stat.detail}</Text>}</View>)}
         </View>
         <View style={s.sectionHead}><Text style={s.section}>Public circles</Text></View>
-        {circles.length ? circles.map(c => <View key={c.id} style={s.card}><Text style={s.cardTitle}>{c.name}</Text><Text style={s.muted}>{c.memberCount} {c.memberCount === 1 ? 'member' : 'members'} · Public</Text></View>) : <Text style={s.muted}>No public circles yet.</Text>}
+        {circles.length ? circles.map(c => <Pressable accessibilityRole="button" accessibilityLabel={`Open ${c.name}`} key={c.id} onPress={() => openCircle(c.id)} style={s.card}><Text style={s.cardTitle}>{c.name}</Text><Text style={s.muted}>{c.memberCount} {c.memberCount === 1 ? 'member' : 'members'} · Public</Text></Pressable>) : <Text style={s.muted}>No public circles yet.</Text>}
         <View style={s.sectionHead} style={{ marginTop: 20 }}><Text style={s.section}>Recent posts</Text></View>
         {posts.length ? posts.map(p => <View key={p.id} style={s.card}><Text style={s.cardTitle}>{p.author}</Text><Text style={s.muted}>{p.text}</Text><Text style={s.meta}>In {p.circle}</Text></View>) : <Text style={s.muted}>No posts yet.</Text>}
       </View>

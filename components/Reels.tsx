@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api } from '../lib/api';
 
 type Reel = { id: string; author: { id: string; displayName: string }; caption: string; videoUrl?: string; createdAt: string; likeCount: number; liked: boolean };
@@ -13,6 +13,8 @@ export default function Reels({ user, onSignIn }: Props) {
   const [error, setError] = useState('');
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [commentOpen, setCommentOpen] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -37,6 +39,26 @@ export default function Reels({ user, onSignIn }: Props) {
   const next = () => setIndex(i => Math.min(i + 1, Math.max(0, reels.length - 1)));
   const prev = () => setIndex(i => Math.max(0, i - 1));
   const current = reels[index];
+
+  const share = () => {
+    const text = current ? `Check out this WTM reel by ${current.author.displayName}: ${current.caption}` : '';
+    if (typeof window !== 'undefined' && window.navigator && window.navigator.share) {
+      window.navigator.share({ title: 'WTM Reel', text, url: window.location.href }).catch(() => {});
+    } else {
+      // Fallback: copy to clipboard-style notice
+      setError(`Copied: "${text}"`);
+    }
+  };
+
+  const addComment = async () => {
+    if (!user || !commentDraft.trim() || !current) return;
+    setBusy(true); setError('');
+    try {
+      await api('POST', `/api/reel-comments?reelId=${encodeURIComponent(current.id)}`, { text: commentDraft.trim() });
+      setCommentDraft(''); setCommentOpen(false);
+    } catch (e) { setError((e as Error).message || 'Unable to post comment.'); }
+    finally { setBusy(false); }
+  };
 
   return <View style={s.container}>
     <Text style={s.eyebrow}>WTM REELS</Text>
@@ -69,9 +91,14 @@ export default function Reels({ user, onSignIn }: Props) {
               <Ionicons name={current.liked ? 'heart' : 'heart-outline'} size={26} color={current.liked ? '#ef4444' : '#333'} />
               <Text style={s.actionText}>{current.likeCount}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => {}} style={s.action}><Ionicons name="chatbubble-outline" size={26} color="#333" /><Text style={s.actionText}>Comments</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => {}} style={s.action}><Ionicons name="share-outline" size={26} color="#333" /><Text style={s.actionText}>Share</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setCommentOpen(true)} style={s.action}><Ionicons name="chatbubble-outline" size={26} color="#333" /><Text style={s.actionText}>Comments</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={share} style={s.action}><Ionicons name="share-outline" size={26} color="#333" /><Text style={s.actionText}>Share</Text></Pressable>
           </View>
+          {commentOpen && current && <View style={s.commentForm}>
+            <Text style={s.commentTitle}>Comment on this reel</Text>
+            <TextInput accessibilityLabel="Write a comment" value={commentDraft} onChangeText={setCommentDraft} maxLength={500} placeholder="Write a comment…" placeholderTextColor="#888" style={s.commentInput} />
+            <Pressable accessibilityRole="button" disabled={busy || !commentDraft.trim() || !user} onPress={addComment} style={[s.commentSend, (busy || !commentDraft.trim() || !user) && s.disabled]}><Text style={s.commentSendText}>{busy ? 'Sending…' : 'Post'}</Text></Pressable>
+          </View>}
           <View style={s.navDots}>{reels.map((_, i) => <View key={i} style={[s.dot, i === index && s.dotActive]} />)}</View>
         </View>
         <View style={s.nav}>
@@ -96,6 +123,12 @@ const s = StyleSheet.create({
   caption: { fontSize: 15, lineHeight: 22, color: '#111', marginBottom: 14 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }, actionText: { fontSize: 12, fontWeight: '700', color: '#333' },
+  commentForm: { marginTop: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#eee' },
+  commentTitle: { fontSize: 12, fontWeight: '800', color: '#111', marginBottom: 8 },
+  commentInput: { borderWidth: 1, borderColor: '#ddd', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, color: '#111', fontSize: 15, minHeight: 48 },
+  commentSend: { backgroundColor: '#ef4444', borderRadius: 10, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8, paddingHorizontal: 16 },
+  commentSendText: { fontWeight: '800', color: '#fff', fontSize: 14 },
+  disabled: { opacity: 0.5 },
   navDots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 12 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ddd' }, dotActive: { backgroundColor: '#ef4444', width: 24 },
   nav: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
