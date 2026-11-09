@@ -66,7 +66,7 @@ export default function Nearby({ onBack, initialName }: { onBack: () => void; in
   };
   return <View>
     <Pressable accessibilityRole="button" onPress={onBack} style={s.back}><Ionicons name="arrow-back" size={20} color="#111" /><Text style={s.backText}>Back</Text></Pressable>
-    <Text style={s.eyebrow}>WTM RADAR</Text><Text style={s.title}>Find talent nearby<Text style={s.red}>.</Text></Text>
+    <Text style={s.eyebrow}>WTM RADAR</Text><Text style={s.title}>Discover Stars<Text style={s.red}>.</Text></Text>
     <Text style={s.body}>Meet creative people around you. Sharing is optional, and your exact location is never shown.</Text>
     {loading ? <ActivityIndicator color="#ef4444" style={{ marginTop: 24 }} /> : <>
       <View style={s.card}>
@@ -75,7 +75,7 @@ export default function Nearby({ onBack, initialName }: { onBack: () => void; in
         <Pressable accessibilityRole="button" disabled={busy} onPress={profile.proximityOptIn ? disable : enable} style={[s.button, busy && { opacity: .5 }]}><Text style={s.buttonText}>{busy ? 'Please wait…' : profile.proximityOptIn ? 'Turn off nearby' : 'Enable nearby discovery'}</Text></Pressable>
         {profile.proximityOptIn && <Pressable accessibilityRole="button" disabled={busy} onPress={enable} style={s.linkButton}><Text style={s.link}>Update my approximate location</Text></Pressable>}
       </View>
-      <View style={s.rowBetween}><View><Text style={s.eyebrow}>YOUR IDENTITY</Text><Text style={s.section}>Your profile</Text></View><Pressable accessibilityRole="button" onPress={() => setEdit(v => !v)} style={s.linkButton}><Text style={s.link}>{edit ? 'Close' : 'Edit profile'}</Text></Pressable></View>
+      <View style={s.rowBetween}><View><Text style={s.eyebrow}>YOUR IDENTITY</Text><Text style={s.section}>Your WTM ID</Text></View><Pressable accessibilityRole="button" onPress={() => setEdit(v => !v)} style={s.linkButton}><Text style={s.link}>{edit ? 'Close' : 'Edit profile'}</Text></Pressable></View>
       {edit ? <View style={s.form}>
         <Text style={s.label}>DISPLAY NAME (REQUIRED)</Text><TextInput value={profile.displayName} onChangeText={v => update('displayName', v)} maxLength={80} style={s.input} placeholder="Your name" />
         <Text style={s.label}>PROFESSION (REQUIRED)</Text><TextInput value={profile.profession} onChangeText={v => update('profession', v)} maxLength={80} style={s.input} placeholder="e.g. Photographer" />
@@ -83,7 +83,7 @@ export default function Nearby({ onBack, initialName }: { onBack: () => void; in
         <Text style={s.label}>BIO</Text><TextInput value={profile.bio} onChangeText={v => update('bio', v)} maxLength={500} multiline style={[s.input, { minHeight: 90, textAlignVertical: 'top' }]} placeholder="Tell people about your work" />
         <Pressable accessibilityRole="button" disabled={busy} onPress={saveProfile} style={s.button}><Text style={s.buttonText}>{busy ? 'Saving…' : 'Save profile'}</Text></Pressable>
       </View> : <View style={s.profile}><Text style={s.cardTitle}>{profile.displayName || initialName || 'Your name'}</Text><Text style={s.muted}>{[profile.profession, profile.city].filter(Boolean).join(' · ') || 'Add your profession and city.'}</Text>{!!profile.bio && <Text style={s.bio}>{profile.bio}</Text>}</View>}
-      <View style={s.rowBetween}><View><Text style={s.eyebrow}>DISCOVER</Text><Text style={s.section}>Nearby creatives</Text></View></View>
+      <View style={s.rowBetween}><View><Text style={s.eyebrow}>DISCOVER</Text><Text style={s.section}>WTM Stars nearby</Text></View></View>
       {!profile.proximityOptIn ? <Text style={s.muted}>Turn on nearby discovery to find people who have also opted in.</Text> : results.length ? results.map(person => <View key={person.id} style={s.person}><View style={s.personIcon}><Text style={s.initial}>{(person.displayName || '?').slice(0, 1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={s.cardTitle}>{person.displayName}</Text><Text style={s.muted}>{[person.profession, person.city].filter(Boolean).join(' · ')}</Text>{!!person.bio && <Text style={s.bio}>{person.bio}</Text>}<Text style={s.distance}>Ordered by proximity</Text></View></View>) : <Text style={s.muted}>No other people have opted in to discovery yet.</Text>}
     </>}
     {!!notice && <Text style={s.notice}>{notice}</Text>}{!!error && <Text style={s.error}>{error}</Text>}

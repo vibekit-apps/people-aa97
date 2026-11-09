@@ -74,9 +74,9 @@ export default function AuthScreen({ user, onUserChange }: Props) {
   </View>;
 
   return <View>
-    <Text style={s.eyebrow}>YOUR WTM ACCOUNT</Text>
-    <Text style={s.title}>{mode === 'login' ? 'Welcome back' : 'Join the movement'}<Text style={s.dot}>.</Text></Text>
-    <Text style={s.body}>{mode === 'login' ? 'Sign in with your email and password.' : 'Create an account with your email and a password.'}</Text>
+    <View style={s.identity}><View style={s.starCircle}><Ionicons name="star" size={25} color="#fff" /></View><Text style={s.wordmark}>WTM<Text style={s.dot}>.</Text></Text><Text style={s.tagline}>EVERYBODY IS A STAR</Text></View>
+    <Text style={s.authTitle}>{mode === 'login' ? 'Log in to WTM' : 'Join the movement'}</Text>
+    <Text style={s.authBody}>{mode === 'login' ? 'Your creative world awaits.' : 'Create your WTM identity and connect with talent.'}</Text>
     {mode === 'signup' && <>
       <Text style={s.label}>NAME (OPTIONAL)</Text>
       <TextInput accessibilityLabel="Name (optional)" style={s.input} value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" maxLength={80} editable={!busy} />
@@ -88,17 +88,22 @@ export default function AuthScreen({ user, onUserChange }: Props) {
     {mode === 'signup' && <Text style={s.note}>Use at least 8 characters. Password reset is not available yet.</Text>}
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={submit} style={[s.primary, busy && s.disabled]}>
-      {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{mode === 'login' ? 'Sign in' : 'Create account'}</Text>}
-      <Ionicons name="arrow-forward" size={20} color="#fff" />
+      {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{mode === 'login' ? 'Log in' : 'Create account'}</Text>}
     </Pressable>
     <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setPassword(''); }} style={s.switchButton}>
       <Text style={s.switchText}>{mode === 'login' ? 'New to WTM? Create an account' : 'Already have an account? Sign in'}</Text>
     </Pressable>
-    {mode === 'login' && <Text style={s.note}>Password reset is not available yet.</Text>}
+    {mode === 'login' && <Text style={s.note}>Password reset and Google and Apple sign-in are not available yet.</Text>}
   </View>;
 }
 
 const s = StyleSheet.create({
+  identity: { alignItems: 'center', marginTop: 24, marginBottom: 28 },
+  starCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#ef4444', alignItems: 'center', justifyContent: 'center' },
+  wordmark: { color: '#111', fontSize: 42, fontWeight: '900', letterSpacing: -2, marginTop: 8 },
+  tagline: { color: '#777', fontSize: 10, fontWeight: '800', letterSpacing: 2, marginTop: 2 },
+  authTitle: { color: '#111', fontSize: 22, fontWeight: '900', textAlign: 'center' },
+  authBody: { color: '#777', fontSize: 14, textAlign: 'center', marginTop: 7, marginBottom: 8 },
   eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.6, color: '#ef4444', marginBottom: 7 },
   title: { fontSize: 37, lineHeight: 42, fontWeight: '900', letterSpacing: -1.5, color: '#111', marginTop: 5 },
   dot: { color: '#ef4444' },
@@ -106,7 +111,7 @@ const s = StyleSheet.create({
   label: { marginTop: 22, marginBottom: 8, fontSize: 10, fontWeight: '900', letterSpacing: 1.3, color: '#111' },
   input: { backgroundColor: '#f5f5f5', borderRadius: 12, minHeight: 52, paddingHorizontal: 15, fontSize: 16, color: '#111' },
   note: { fontSize: 12, lineHeight: 18, color: '#666', marginTop: 12 },
-  primary: { minHeight: 54, backgroundColor: '#ef4444', borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, marginTop: 22 },
+  primary: { minHeight: 54, backgroundColor: '#ef4444', borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginTop: 22 },
   primaryText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   outline: { minHeight: 54, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, marginTop: 22 },
   outlineText: { color: '#111', fontWeight: '800', fontSize: 15 },

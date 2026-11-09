@@ -18,6 +18,7 @@ const path = require('path');
 const crypto = require('crypto');
 const store = require('./lib/store');
 const auth = require('./lib/auth');
+const appleAuth = require('./lib/apple-auth');
 
 const PORT = process.env.PORT || 3000;
 const DIST = path.join(__dirname, 'dist');
@@ -95,12 +96,27 @@ async function saveOwnProfile(req, res) {
 const routes = {
   'GET /health': (req, res) => json(res, { status: 'ok', uptime: process.uptime(), release: currentRelease() }),
 
-  // Example data. Replace with your app's own.
+  // WTM Flow posts use the existing durable store. Photos are bounded JPEGs,
+  // kept with the post so a deploy or restart cannot break their references.
   'GET /api/items': (req, res) => json(res, store.read('items')),
   'POST /api/items': async (req, res) => {
-    const { text } = await readBody(req);
-    if (!text || !String(text).trim()) return json(res, { error: 'Write something first' }, 400);
-    const item = { id: crypto.randomUUID(), text: String(text).trim().slice(0, 500), createdAt: new Date().toISOString() };
+    const body = await readBody(req);
+    const { text, photo } = body || {};
+    if (typeof text !== 'string' || !text.trim()) return json(res, { error: 'Write something first' }, 400);
+    if (text.trim().length > 500) return json(res, { error: 'Updates can be up to 500 characters.' }, 400);
+    let image;
+    if (photo !== undefined && photo !== null) {
+      if (typeof photo !== 'string' || photo.length > 2 * 1024 * 1024 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
+        return json(res, { error: 'Choose a JPEG photo under 1.5 MB.' }, 400);
+      }
+      const encoded = photo.slice('data:image/jpeg;base64,'.length);
+      const bytes = Buffer.from(encoded, 'base64');
+      if (encoded.length % 4 !== 0 || bytes.toString('base64') !== encoded || bytes.length > 1500 * 1024 || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) {
+        return json(res, { error: 'Choose a valid JPEG photo under 1.5 MB.' }, 400);
+      }
+      image = photo;
+    }
+    const item = { id: crypto.randomUUID(), text: text.trim(), ...(image ? { photo: image } : {}), createdAt: new Date().toISOString() };
     store.write('items', [item, ...store.read('items')]);
     json(res, item, 201);
   },
@@ -156,6 +172,19 @@ const routes = {
       .sort((a, b) => a.distance - b.distance || a.profile.userId.localeCompare(b.profile.userId))
       .map(({ profile }) => publicProfile(profile));
     return json(res, { profiles }, 200, { 'Cache-Control': 'no-store' });
+  },
+
+  // Apple identity verification is enabled only with this app's own Apple audience.
+  'POST /api/auth/apple/challenge': (req, res) => {
+    try { return json(res, appleAuth.issueChallenge(), 200, { 'Cache-Control': 'no-store' }); }
+    catch { return json(res, { error: 'Apple sign-in is not configured for this app.' }, 503); }
+  },
+  'POST /api/auth/apple': async (req, res) => {
+    try {
+      const { identityToken, challenge, name } = await readBody(req);
+      const verified = await appleAuth.verifyIdentityToken({ identityToken, challenge });
+      return json(res, auth.appleLogin({ ...verified, name }), 200, { 'Cache-Control': 'no-store' });
+    } catch (err) { return json(res, { error: err.message || 'Apple sign-in could not be completed.' }, err.status || 400); }
   },
 
   // Accounts (lib/auth.js). The app keeps the returned token (lib/api.ts).
