@@ -24,6 +24,9 @@ const messages = require('./lib/messages');
 const community = require('./lib/community');
 const opportunities = require('./lib/opportunities');
 const recovery = require('./lib/recovery');
+const stories = require('./lib/stories');
+const reels = require('./lib/reels');
+const owner = require('./lib/owner');
 
 const PORT = process.env.PORT || 3000;
 const DIST = path.join(__dirname, 'dist');
@@ -116,6 +119,9 @@ const routes = {
   ...community.createRoutes({ json, readBody }),
   ...opportunities.createRoutes({ json, readBody }),
   ...recovery.createRoutes({ json, readBody }),
+  ...stories.createRoutes({ json, readBody }),
+  ...reels.createRoutes({ json, readBody }),
+  ...owner.createRoutes({ json, readBody }),
 
   // A check-in uses the user's current UTC offset; no location is recorded.
   'GET /api/streak': (req, res) => {
