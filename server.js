@@ -19,6 +19,11 @@ const crypto = require('crypto');
 const store = require('./lib/store');
 const auth = require('./lib/auth');
 const appleAuth = require('./lib/apple-auth');
+const social = require('./lib/social');
+const messages = require('./lib/messages');
+const community = require('./lib/community');
+const opportunities = require('./lib/opportunities');
+const recovery = require('./lib/recovery');
 
 const PORT = process.env.PORT || 3000;
 const DIST = path.join(__dirname, 'dist');
@@ -91,34 +96,45 @@ async function saveOwnProfile(req, res) {
   return json(res, { profile: ownProfile(profile) }, previous ? 200 : 201, { 'Cache-Control': 'no-store' });
 }
 
+function streakDay(offset, delta = 0) {
+  const safe = Number.isInteger(offset) && offset >= -840 && offset <= 720 ? offset : 0;
+  return new Date(Date.now() - safe * 60000 + delta * 86400000).toISOString().slice(0, 10);
+}
+function streakValue(userId, offset) {
+  const record = store.read('streaks').find(r => r.userId === userId);
+  const today = streakDay(offset), yesterday = streakDay(offset, -1);
+  return { count: record && (record.lastDay === today || record.lastDay === yesterday) ? record.count : 0, lastDay: record?.lastDay || null, todayDone: record?.lastDay === today };
+}
+
 // ── API routes ────────────────────────────────────────────────────────
 // Key is "METHOD /path". Handlers get (req, res) and may be async.
 const routes = {
   'GET /health': (req, res) => json(res, { status: 'ok', uptime: process.uptime(), release: currentRelease() }),
 
-  // WTM Flow posts use the existing durable store. Photos are bounded JPEGs,
-  // kept with the post so a deploy or restart cannot break their references.
-  'GET /api/items': (req, res) => json(res, store.read('items')),
-  'POST /api/items': async (req, res) => {
-    const body = await readBody(req);
-    const { text, photo } = body || {};
-    if (typeof text !== 'string' || !text.trim()) return json(res, { error: 'Write something first' }, 400);
-    if (text.trim().length > 500) return json(res, { error: 'Updates can be up to 500 characters.' }, 400);
-    let image;
-    if (photo !== undefined && photo !== null) {
-      if (typeof photo !== 'string' || photo.length > 2 * 1024 * 1024 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
-        return json(res, { error: 'Choose a JPEG photo under 1.5 MB.' }, 400);
-      }
-      const encoded = photo.slice('data:image/jpeg;base64,'.length);
-      const bytes = Buffer.from(encoded, 'base64');
-      if (encoded.length % 4 !== 0 || bytes.toString('base64') !== encoded || bytes.length > 1500 * 1024 || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) {
-        return json(res, { error: 'Choose a valid JPEG photo under 1.5 MB.' }, 400);
-      }
-      image = photo;
-    }
-    const item = { id: crypto.randomUUID(), text: text.trim(), ...(image ? { photo: image } : {}), createdAt: new Date().toISOString() };
-    store.write('items', [item, ...store.read('items')]);
-    json(res, item, 201);
+  ...social.createRoutes({ json, readBody }),
+  ...messages.createRoutes({ json, readBody }),
+  ...community.createRoutes({ json, readBody }),
+  ...opportunities.createRoutes({ json, readBody }),
+  ...recovery.createRoutes({ json, readBody }),
+
+  // A check-in uses the user's current UTC offset; no location is recorded.
+  'GET /api/streak': (req, res) => {
+    const user = auth.userFor(req);
+    if (!user) return json(res, { error: 'Sign in first.' }, 401);
+    const offset = Number(new URL(req.url, 'http://localhost').searchParams.get('offset'));
+    return json(res, streakValue(user.id, offset));
+  },
+  'POST /api/streak': async (req, res) => {
+    const user = auth.userFor(req);
+    if (!user) return json(res, { error: 'Sign in first.' }, 401);
+    const { offset } = await readBody(req);
+    if (!Number.isInteger(offset) || offset < -840 || offset > 720) return json(res, { error: 'Invalid time zone offset.' }, 400);
+    const records = store.read('streaks');
+    const previous = records.find(r => r.userId === user.id);
+    const today = streakDay(offset), yesterday = streakDay(offset, -1);
+    const count = previous?.lastDay === today ? previous.count : previous?.lastDay === yesterday ? previous.count + 1 : 1;
+    store.write('streaks', [...records.filter(r => r.userId !== user.id), { userId: user.id, count, lastDay: today }]);
+    return json(res, { count, lastDay: today, todayDone: true });
   },
 
   // WTM AI is advisory: it never ranks people or makes hiring decisions.

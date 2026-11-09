@@ -9,7 +9,8 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "WTM uses your location only when you choose to discover nearby talent. Your approximate area is shared, not your precise location."
+        "NSLocationWhenInUseUsageDescription": "WTM uses your location only when you choose to discover nearby talent. Your approximate area is shared, not your precise location.",
+        "NSPhotoLibraryUsageDescription": "Choose a photo to share in your WTM Flow update."
       }
     },
     "android": {

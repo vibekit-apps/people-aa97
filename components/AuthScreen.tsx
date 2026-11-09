@@ -31,6 +31,9 @@ export default function AuthScreen({ user, onUserChange }: Props) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [recoveryMode, setRecoveryMode] = useState<'none' | 'request' | 'reset'>('none');
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -46,6 +49,23 @@ export default function AuthScreen({ user, onUserChange }: Props) {
       setPassword('');
       onUserChange(result.user);
     } catch (e) { setError((e as Error).message || 'Could not sign in. Please try again.'); }
+    finally { setBusy(false); }
+  };
+
+  const recover = async () => {
+    if (busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      if (recoveryMode === 'request') {
+        if (!email.trim()) throw new Error('Enter your email address.');
+        await api('POST', '/api/auth/forgot-password', { email: email.trim() });
+        setRecoveryMode('reset'); setNotice('If an eligible account exists, a recovery email will be sent. Check your inbox and spam folder.');
+      } else {
+        await api('POST', '/api/auth/reset-password', { token: recoveryCode.trim(), password });
+        setRecoveryCode(''); setPassword(''); setRecoveryMode('none'); setMode('login');
+        setNotice('Password updated. Sign in with your new password.');
+      }
+    } catch (e) { setError((e as Error).message || 'Please try again.'); }
     finally { setBusy(false); }
   };
 
@@ -73,6 +93,15 @@ export default function AuthScreen({ user, onUserChange }: Props) {
     </Pressable>
   </View>;
 
+  if (recoveryMode !== 'none') return <View>
+    <Pressable accessibilityRole="button" onPress={() => { setRecoveryMode('none'); setError(''); setNotice(''); }} style={s.switchButton}><Text style={s.switchText}>‹ Back to login</Text></Pressable>
+    <Text style={s.title}>{recoveryMode === 'request' ? 'Reset password' : 'Enter your code'}<Text style={s.dot}>.</Text></Text>
+    <Text style={s.body}>{recoveryMode === 'request' ? 'Enter your email to request a recovery code.' : 'Paste the code from your email and choose a new password.'}</Text>
+    {recoveryMode === 'request' ? <><Text style={s.label}>EMAIL</Text><TextInput accessibilityLabel="Recovery email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={s.input} /></> : <><Text style={s.label}>RECOVERY CODE</Text><TextInput accessibilityLabel="Recovery code" value={recoveryCode} onChangeText={setRecoveryCode} autoCapitalize="none" autoCorrect={false} style={s.input} /><Text style={s.label}>NEW PASSWORD</Text><TextInput accessibilityLabel="New password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" style={s.input} /></>}
+    {!!notice && <Text style={s.note}>{notice}</Text>}{!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
+    <Pressable accessibilityRole="button" disabled={busy} onPress={recover} style={[s.primary, busy && s.disabled]}><Text style={s.primaryText}>{busy ? 'Please wait…' : recoveryMode === 'request' ? 'Send recovery code' : 'Set new password'}</Text></Pressable>
+  </View>;
+
   return <View>
     <View style={s.identity}><View style={s.starCircle}><Ionicons name="star" size={25} color="#fff" /></View><Text style={s.wordmark}>WTM<Text style={s.dot}>.</Text></Text><Text style={s.tagline}>EVERYBODY IS A STAR</Text></View>
     <Text style={s.authTitle}>{mode === 'login' ? 'Log in to WTM' : 'Join the movement'}</Text>
@@ -85,7 +114,8 @@ export default function AuthScreen({ user, onUserChange }: Props) {
     <TextInput accessibilityLabel="Email" style={s.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" maxLength={254} editable={!busy} />
     <Text style={s.label}>PASSWORD</Text>
     <TextInput accessibilityLabel="Password" style={s.input} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} editable={!busy} onSubmitEditing={submit} />
-    {mode === 'signup' && <Text style={s.note}>Use at least 8 characters. Password reset is not available yet.</Text>}
+    {mode === 'signup' && <Text style={s.note}>Use at least 8 characters.</Text>}
+    {!!notice && <Text style={s.note}>{notice}</Text>}
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={submit} style={[s.primary, busy && s.disabled]}>
       {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{mode === 'login' ? 'Log in' : 'Create account'}</Text>}
@@ -93,7 +123,7 @@ export default function AuthScreen({ user, onUserChange }: Props) {
     <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setPassword(''); }} style={s.switchButton}>
       <Text style={s.switchText}>{mode === 'login' ? 'New to WTM? Create an account' : 'Already have an account? Sign in'}</Text>
     </Pressable>
-    {mode === 'login' && <Text style={s.note}>Password reset and Google and Apple sign-in are not available yet.</Text>}
+    {mode === 'login' && <><Pressable accessibilityRole="button" onPress={() => { setRecoveryMode('request'); setPassword(''); setError(''); setNotice(''); }} style={s.switchButton}><Text style={s.switchText}>Forgot password?</Text></Pressable><Text style={s.note}>Google and Apple sign-in are not available yet.</Text></>}
   </View>;
 }
 
