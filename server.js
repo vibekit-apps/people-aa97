@@ -32,6 +32,64 @@ const MIME = {
   '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
 };
 
+// Profile coordinates are deliberately coarsened before they ever reach storage.
+// They are used only for opt-in distance ordering and never returned publicly.
+const PROFILE_COORDINATE_STEP = 0.1;
+function approximateCoordinates(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      typeof value.latitude !== 'number' || !Number.isFinite(value.latitude) || value.latitude < -90 || value.latitude > 90 ||
+      typeof value.longitude !== 'number' || !Number.isFinite(value.longitude) || value.longitude < -180 || value.longitude > 180) {
+    throw Object.assign(new Error('Enter valid latitude and longitude.'), { status: 400 });
+  }
+  const rounded = (n) => Number((Math.round(n / PROFILE_COORDINATE_STEP) * PROFILE_COORDINATE_STEP).toFixed(1));
+  return { latitude: rounded(value.latitude), longitude: rounded(value.longitude) };
+}
+function profileText(value, label, max, required = false) {
+  if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) {
+    throw Object.assign(new Error(`${label} must be ${required ? '1 to' : 'at most'} ${max} characters.`), { status: 400 });
+  }
+  return value.trim();
+}
+function publicProfile(profile) {
+  return { id: profile.userId, displayName: profile.displayName, profession: profile.profession, bio: profile.bio, city: profile.city };
+}
+function ownProfile(profile) {
+  return { ...publicProfile(profile), proximityOptIn: profile.proximityOptIn, approximateLocation: profile.approximateLocation || null };
+}
+function profileDistance(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLon = (b.longitude - a.longitude) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+async function saveOwnProfile(req, res) {
+  const user = auth.userFor(req);
+  if (!user) return json(res, { error: 'Not signed in' }, 401);
+  const body = await readBody(req);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, { error: 'Invalid profile.' }, 400);
+  const profiles = store.read('profiles');
+  const previous = profiles.find((profile) => profile.userId === user.id);
+  const has = (key) => Object.hasOwn(body, key);
+  const displayName = has('displayName') ? profileText(body.displayName, 'Display name', 80, true) : previous?.displayName;
+  const profession = has('profession') ? profileText(body.profession, 'Profession', 100, true) : previous?.profession;
+  const bio = has('bio') ? profileText(body.bio, 'Bio', 1000) : previous?.bio ?? '';
+  const city = has('city') ? profileText(body.city ?? '', 'City', 100) : previous?.city ?? '';
+  if (!displayName || !profession) return json(res, { error: 'Display name and profession are required.' }, 400);
+  if (has('proximityOptIn') && typeof body.proximityOptIn !== 'boolean') return json(res, { error: 'Proximity opt-in must be true or false.' }, 400);
+  const proximityOptIn = has('proximityOptIn') ? body.proximityOptIn : previous?.proximityOptIn === true;
+  let approximateLocation = null;
+  if (proximityOptIn) {
+    approximateLocation = has('approximateLocation') ? approximateCoordinates(body.approximateLocation) : previous?.approximateLocation;
+    if (!approximateLocation) return json(res, { error: 'An approximate location is required to opt in.' }, 400);
+  } else if (has('approximateLocation') && body.approximateLocation != null) {
+    return json(res, { error: 'Opt in before supplying a location.' }, 400);
+  }
+  const profile = { userId: user.id, displayName, profession, bio, city, proximityOptIn, approximateLocation };
+  store.write('profiles', [...profiles.filter((item) => item.userId !== user.id), profile]);
+  return json(res, { profile: ownProfile(profile) }, previous ? 200 : 201, { 'Cache-Control': 'no-store' });
+}
+
 // ── API routes ────────────────────────────────────────────────────────
 // Key is "METHOD /path". Handlers get (req, res) and may be async.
 const routes = {
@@ -74,6 +132,30 @@ const routes = {
     } catch {
       return json(res, { error: 'WTM AI could not be reached. Please try again.' }, 502);
     }
+  },
+
+  // Profiles are owned by the authenticated account; supplied user IDs are ignored.
+  'GET /api/profile': (req, res) => {
+    const user = auth.userFor(req);
+    if (!user) return json(res, { error: 'Not signed in' }, 401);
+    const profile = store.read('profiles').find((item) => item.userId === user.id);
+    return json(res, { profile: profile ? ownProfile(profile) : null }, 200, { 'Cache-Control': 'no-store' });
+  },
+  'PUT /api/profile': saveOwnProfile,
+  'PATCH /api/profile': saveOwnProfile,
+  // Location must be explicitly supplied; never infer it from IP or account data.
+  'POST /api/profiles/nearby': async (req, res) => {
+    const user = auth.userFor(req);
+    if (!user) return json(res, { error: 'Not signed in' }, 401);
+    const body = await readBody(req);
+    const location = approximateCoordinates(body && body.approximateLocation);
+    const profiles = store.read('profiles')
+      .filter((profile) => profile.userId !== user.id && profile.proximityOptIn === true && profile.approximateLocation &&
+        Number.isFinite(profile.approximateLocation.latitude) && Number.isFinite(profile.approximateLocation.longitude))
+      .map((profile) => ({ profile, distance: profileDistance(location, profile.approximateLocation) }))
+      .sort((a, b) => a.distance - b.distance || a.profile.userId.localeCompare(b.profile.userId))
+      .map(({ profile }) => publicProfile(profile));
+    return json(res, { profiles }, 200, { 'Cache-Control': 'no-store' });
   },
 
   // Accounts (lib/auth.js). The app keeps the returned token (lib/api.ts).

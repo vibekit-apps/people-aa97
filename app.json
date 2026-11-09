@@ -1,13 +1,16 @@
 {
   "expo": {
-    "name": "My App",
+    "name": "WTM \u2014 World Talent Movement",
     "slug": "my-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "WTM uses your location only when you choose to discover nearby talent. Your approximate area is shared, not your precise location."
+      }
     },
     "android": {
       "adaptiveIcon": {
