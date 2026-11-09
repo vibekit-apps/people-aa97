@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, ScrollView } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api } from '../lib/api';
 
 type NewsItem = {
@@ -102,7 +102,7 @@ export default function News({ user, onSignIn }: Props) {
           <Text style={styles.emptyText}>No news yet. Pull to refresh.</Text>
         </View>
       ) : (
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
+        <View style={styles.list}>
           {(query ? searchResults : applyFilter()).map(item => (
             <View key={item.id} style={styles.story}>
               <View style={styles.sourceTag}>{item.source} · {item.region}</View>
@@ -111,7 +111,7 @@ export default function News({ user, onSignIn }: Props) {
               <Pressable accessibilityRole="button" onPress={() => { if (user) { /* open in external */ } else { onSignIn(); } }} style={styles.openBtn}><Text style={styles.openText}>Read full</Text></Pressable>
             </View>
           ))}
-        </ScrollView>
+        </View>
       )}
 
       {!!error && <Text style={styles.error}>{error}</Text>}
@@ -129,7 +129,7 @@ const styles = {
   filterText: { fontSize: 11, fontWeight: '700', color: '#111' },
   search: { flex: 1, marginHorizontal: 12, alignItems: 'flex-start' },
   searchInput: { borderWidth: 1, borderColor: '#ddd', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: '#111' },
-  empty: { padding: 40, alignItems: 'center', justifyContent: 'center' },
+  empty: { padding: 40, alignItems: 'center', justifyContent: 'center', flex: 1 },
   emptyText: { color: '#888', fontSize: 15 },
   list: { paddingHorizontal: 16 },
   story: { marginBottom: 14, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#eee' },
