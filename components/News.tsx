@@ -31,6 +31,15 @@ export default function News({ user, onSignIn }: Props) {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  // Auto-refresh on first load so feed isn't empty
+  useEffect(() => {
+    let mounted = true;
+    api('POST', '/api/news/refresh')
+      .then(() => mounted && load())
+      .catch(() => {});
+    return () => { mounted = false; };
+  }, [load]);
+
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try { await api('POST', '/api/news/refresh'); }
