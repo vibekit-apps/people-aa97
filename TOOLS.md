@@ -1,7 +1,8 @@
 # TOOLS.md — people-aa97
 
-> Only the part ABOVE the "INJECTED CONTEXT ENDS" marker reaches your context;
-> everything below is on disk in this file and documents real APIs you have.
+> The part ABOVE the "INJECTED CONTEXT ENDS" marker is also AGENTS.md §Tools,
+> so it is already in your context; everything below is only on disk in this
+> file and documents real APIs you have.
 > **Run `cat TOOLS.md` before calling any
 > API whose payload is not shown above — never improvise an endpoint, field, or
 > slug.** The index below tells you when to reach for each one.
@@ -151,7 +152,6 @@ them plainly and use a CSS/SVG placeholder instead.
 - **Parallel sub-agents** — worktree isolation for file-disjoint fan-out → §Parallel sub-agents
 - **Webhooks** — payloads arrive in `<webhook_payload>` tags; users manage
   them in the dashboard (PLATFORM.md §Where users tap) → §Webhooks
-- **Notes** — app-specific quirks and decisions → §Notes
 
 
 ━━━━━━━━━━ INJECTED CONTEXT ENDS HERE — everything below is on disk in this file: `cat TOOLS.md` ━━━━━━━━━━
@@ -922,9 +922,8 @@ Discover the full supported catalog with `GET /api/v1/hosting/app/$VIBEKIT_APP_I
 using `Authorization: Bearer $VIBEKIT_API_KEY` and `$VIBEKIT_API_URL` as usual.
 Filter with `?query=...` or `?toolkit=...`; follow `next_cursor`. The response
 includes toolkit counts, input schemas and published prices. Never assume a tool exists.
-First `POST …/agent/instant/quote` with `{"tool":"<slug>","arguments":{…}}`.
-Then `POST …/agent/instant/execute` with the same tool/arguments plus
-`{"request_id":"<stable UUID>","max_charge_usd":<quoted maximum>}`.
+Run: `POST …/agent/instant/execute` with `{"tool":"<slug>","arguments":{…},
+"request_id":"<new UUID>","max_charge_usd":<the most you accept>}`; above it is refused, uncharged.
 Save that UUID before calling. After a timeout, read `GET …/agent/instant/calls/<request_id>`
 instead of running it again. Completed results remain available for 24 hours when small enough.
 Never make a new ID to retry ambiguous work. A duplicate never charges or runs again.
@@ -1138,6 +1137,3 @@ work on main.
 - When triggered, you receive the payload in `<webhook_payload>` tags
 - Auto-verified: GitHub (X-Hub-Signature-256), Stripe (Stripe-Signature)
 - Rate limit: 10/min per app
-
-## Notes
-_(Add app-specific notes here: API keys needed, quirks, architecture decisions)_

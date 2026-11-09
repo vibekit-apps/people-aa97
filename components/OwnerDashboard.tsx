@@ -18,12 +18,14 @@ export default function OwnerDashboard({ user, onSignIn, onCircleSelect }: Props
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const [statsRes, circlesRes] = await Promise.all([
+      const [statsRes, circlesRes, postsRes] = await Promise.all([
         api<{ stats: Stat[] }>('GET', '/api/owner/stats'),
         api<{ circles: { id: string; name: string; memberCount: number }[] }>('GET', '/api/owner/circles'),
-      ]);
+        api<{ posts: { id: string; text: string; author: string; circle: string }[] }>('GET', '/api/owner/posts'),
+        ]);
       setStats(statsRes.stats);
       setCircles(circlesRes.circles);
+      setPosts(postsRes.posts);
     } catch (e) {
       const msg = (e as Error).message || 'Unable to load dashboard.';
       if (msg.includes('403') || msg.includes('Owner only')) setError('Owner dashboard is restricted to the app owner.');
@@ -52,7 +54,7 @@ export default function OwnerDashboard({ user, onSignIn, onCircleSelect }: Props
         </View>
         <View style={s.sectionHead}><Text style={s.section}>Public circles</Text></View>
         {circles.length ? circles.map(c => <Pressable accessibilityRole="button" accessibilityLabel={`Open ${c.name}`} key={c.id} onPress={() => openCircle(c.id)} style={s.card}><Text style={s.cardTitle}>{c.name}</Text><Text style={s.muted}>{c.memberCount} {c.memberCount === 1 ? 'member' : 'members'} · Public</Text></Pressable>) : <Text style={s.muted}>No public circles yet.</Text>}
-        <View style={s.sectionHead} style={{ marginTop: 20 }}><Text style={s.section}>Recent posts</Text></View>
+        <View style={s.sectionHead}><Text style={s.section}>Recent posts</Text></View>
         {posts.length ? posts.map(p => <View key={p.id} style={s.card}><Text style={s.cardTitle}>{p.author}</Text><Text style={s.muted}>{p.text}</Text><Text style={s.meta}>In {p.circle}</Text></View>) : <Text style={s.muted}>No posts yet.</Text>}
       </View>
     )}
