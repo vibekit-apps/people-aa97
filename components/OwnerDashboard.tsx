@@ -39,7 +39,7 @@ export default function OwnerDashboard({ user, onSignIn, onCircleSelect }: Props
 
   return <View>
     <Text style={s.eyebrow}>WTM OWNER</Text>
-    <Text style={s.title}>Owner dashboard<span>.</span></Text>
+    <Text style={s.title}>Owner dashboard.</Text>
     <Text style={s.subtitle}>App analytics and community oversight.</Text>
 
     {!user && (

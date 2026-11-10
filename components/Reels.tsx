@@ -87,7 +87,7 @@ export default function Reels({ user, onSignIn }: Props) {
 
   return <View style={s.container}>
     <Text style={s.eyebrow}>WTM REELS</Text>
-    <Text style={s.title}>Short video<span>.</span></Text>
+    <Text style={s.title}>Short video.</Text>
     <Text style={s.subtitle}>Vertical stories from the WTM community.</Text>
 
     {loading ? <ActivityIndicator color="#ef4444" style={{ marginTop: 40 }} /> : reels.length === 0 ? (

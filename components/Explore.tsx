@@ -46,7 +46,7 @@ export default function Explore({ user, onSignIn, onCircleSelect, onMessageMembe
 
   return <View>
     <Text style={s.eyebrow}>WTM EXPLORE</Text>
-    <Text style={s.title}>Discover<span>.</span></Text>
+    <Text style={s.title}>Discover.</Text>
     <Text style={s.subtitle}>Find creators, circles and talent near you.</Text>
 
     <Text style={s.label}>SEARCH</Text>
