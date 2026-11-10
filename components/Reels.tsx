@@ -151,8 +151,8 @@ export default function Reels({ user, onSignIn }: Props) {
   </View>;
 }
 const s = StyleSheet.create({
-  container: { flex: 1, padding: 16 }, eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.5, color: '#ef4444', marginBottom: 7 },
-  title: { fontSize: 26, fontWeight: '900', color: '#111', marginBottom: 4 }, subtitle: { color: '#666', fontSize: 13, marginBottom: 16 },
+  container: { flex: 1, backgroundColor: '#fff', paddingTop: 8 },  eyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.5, color: '#ef4444', marginBottom: 7 },
+  title: { fontSize: 26, fontWeight: '700', color: '#111', marginBottom: 4 }, subtitle: { color: '#666', fontSize: 13, marginBottom: 16 },
   reelContainer: { flex: 1, marginTop: 10 }, reelCard: { borderWidth: 1, borderColor: '#eee', borderRadius: 16, padding: 16, minHeight: 500 },
   reelHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   authorInfo: { flexDirection: 'row', alignItems: 'center', gap: 10 }, avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#111', alignItems: 'center', justifyContent: 'center' },
