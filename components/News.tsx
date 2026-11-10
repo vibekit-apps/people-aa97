@@ -25,8 +25,15 @@ export default function News({ user, onSignIn }: Props) {
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    try { setNews(await api<{ news: NewsItem[] }>('GET', '/api/news')); }
-    catch (e) { setError((e as Error).message || 'Unable to load news.'); }
+    try {
+      const result = await api<{ news: NewsItem[] }>('GET', '/api/news');
+      console.log('News API result:', result);
+      setNews(result.news);
+    } catch (e) {
+      const errorMessage = (e as Error).message || 'Unable to load news.';
+      console.error('News API error:', errorMessage);
+      setError(errorMessage);
+    }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
